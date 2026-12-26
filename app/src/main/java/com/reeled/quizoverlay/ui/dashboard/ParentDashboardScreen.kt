@@ -207,52 +207,6 @@ private fun ControlsContent(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.controls_detection_title), style = MaterialTheme.typography.titleMedium)
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    stringResource(R.string.controls_detection_help),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    SegmentedButton(
-                        selected = appDetectionMode == AppDetectionMode.USAGE_STATS,
-                        onClick = { onAppDetectionModeChange(AppDetectionMode.USAGE_STATS) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-                    ) {
-                        Text(stringResource(R.string.controls_detection_usage_stats))
-                    }
-                    SegmentedButton(
-                        selected = appDetectionMode == AppDetectionMode.MEDIA_SESSION,
-                        onClick = { onAppDetectionModeChange(AppDetectionMode.MEDIA_SESSION) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
-                    ) {
-                        Text(stringResource(R.string.controls_detection_media_session))
-                    }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = if (appDetectionMode == AppDetectionMode.MEDIA_SESSION) {
-                        stringResource(R.string.controls_detection_media_session_note)
-                    } else {
-                        stringResource(R.string.controls_detection_usage_stats_note)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-        }
-
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-            Column(modifier = Modifier.padding(16.dp)) {
                 Text(stringResource(R.string.controls_overlay_title), style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(

@@ -2,8 +2,8 @@ package com.reeled.quizoverlay.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Primary = Color(0xFF41BAF6)
-val PrimaryLight = Color(0xFFE0F2FE)
+val Primary = Color(0xFF0D9488) // Calm Teal
+val PrimaryLight = Color(0xFFCCFBF1)
 val Secondary = Color(0xFFFFD700) // Yellow from design
 val BackgroundLight = Color(0xFFF5F7F8)
 val BackgroundDark = Color(0xFF101C22)

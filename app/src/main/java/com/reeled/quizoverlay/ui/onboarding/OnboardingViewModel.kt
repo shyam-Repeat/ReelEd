@@ -20,6 +20,8 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
     private val repository = QuizRepository(application)
     val onboardingComplete: Flow<Boolean> = appPrefs.onboardingComplete
     val monitoredApps: Flow<Set<String>> = appPrefs.monitoredApps
+    val nickname: Flow<String?> = appPrefs.nickname
+    val pinHash: Flow<String?> = pinPrefs.pinHash
 
     fun onConsentAccepted(nickname: String) {
         viewModelScope.launch {

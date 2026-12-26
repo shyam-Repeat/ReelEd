@@ -1,177 +1,151 @@
 package com.reeled.quizoverlay.ui.onboarding
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.RocketLaunch
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.reeled.quizoverlay.R
 import com.reeled.quizoverlay.ui.theme.Primary
+import com.reeled.quizoverlay.ui.theme.ReelEdTheme
+import kotlinx.coroutines.delay
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+private enum class SuccessStep {
+    ALL_SET,
+    PROTECTION_ACTIVE
+}
 
 @Composable
 fun OnboardingSuccessScreen(
-    onEnterChildMode: () -> Unit,
-    onGoToDashboard: () -> Unit
+    onEnterChildMode: () -> Unit = {},
+    onGoToDashboard: () -> Unit = {}
 ) {
-    Column(
+    var currentStep by remember { mutableStateOf(SuccessStep.ALL_SET) }
+
+    LaunchedEffect(Unit) {
+        delay(2000L)
+        currentStep = SuccessStep.PROTECTION_ACTIVE
+        delay(2000L)
+        onGoToDashboard()
+        onEnterChildMode()
+    }
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(32.dp),
+        contentAlignment = Alignment.Center
     ) {
-        // Step Indicator (Final)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 16.dp)) {
-            repeat(7) { Box(modifier = Modifier.size(6.dp).background(Primary.copy(alpha = 0.2f), CircleShape)) }
-            Box(modifier = Modifier.height(8.dp).width(32.dp).background(Primary, RoundedCornerShape(4.dp)))
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Success Header
-        Box(contentAlignment = Alignment.Center) {
-            Box(modifier = Modifier.size(100.dp).background(Primary.copy(alpha = 0.1f), CircleShape))
-            Icon(
-                imageVector = Icons.Outlined.Verified,
-                contentDescription = null,
-                tint = Primary,
-                modifier = Modifier.size(72.dp)
-            )
-        }
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(stringResource(R.string.success_title), fontSize = 32.sp, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            stringResource(R.string.success_body),
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // Apps Grid
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            AppStatusCard("Instagram", Color(0xFFE4405F), modifier = Modifier.weight(1f))
-            AppStatusCard("YouTube", Color(0xFFFF0000), modifier = Modifier.weight(1f))
-        }
-
-        Spacer(modifier = Modifier.height(48.dp))
-
-        // Success Visual Section
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp)
-                .background(
-                    brush = Brush.linearGradient(
-                        colors = listOf(Primary, Color(0xFFA855F7), Color(0xFFFDBA74))
-                    ),
-                    shape = RoundedCornerShape(24.dp)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
+        AnimatedContent(
+            targetState = currentStep,
+            transitionSpec = {
+                (fadeIn(animationSpec = tween(600)) + scaleIn(initialScale = 0.85f, animationSpec = tween(600)))
+                    .togetherWith(fadeOut(animationSpec = tween(500)) + scaleOut(targetScale = 1.08f, animationSpec = tween(500)))
+            },
+            label = "SuccessStepTransition"
+        ) { step ->
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.CheckCircle,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(120.dp)
-                )
-            }
-        }
+                when (step) {
+                    SuccessStep.ALL_SET -> {
+                        Box(contentAlignment = Alignment.Center) {
+                            Box(
+                                modifier = Modifier
+                                    .size(120.dp)
+                                    .background(Primary.copy(alpha = 0.12f), CircleShape)
+                            )
+                            Icon(
+                                imageVector = Icons.Outlined.Verified,
+                                contentDescription = null,
+                                tint = Primary,
+                                modifier = Modifier.size(72.dp)
+                            )
+                        }
 
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(stringResource(R.string.success_all_set), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            stringResource(R.string.success_configured_body),
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+                        Spacer(modifier = Modifier.height(28.dp))
 
-        Spacer(modifier = Modifier.weight(1f))
+                        Text(
+                            text = "You're All Set!",
+                            style = MaterialTheme.typography.headlineLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 32.sp
+                            ),
+                            textAlign = TextAlign.Center
+                        )
 
-        // Actions
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Button(
-                onClick = onEnterChildMode,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Primary)
-            ) {
-                Icon(Icons.Outlined.RocketLaunch, contentDescription = null)
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(stringResource(R.string.success_enter_child_mode), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            }
+                        Spacer(modifier = Modifier.height(14.dp))
 
-            OutlinedButton(
-                onClick = onGoToDashboard,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(16.dp),
-                border = androidx.compose.foundation.BorderStroke(2.dp, Primary)
-            ) {
-                Text(stringResource(R.string.success_go_to_dashboard), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Primary)
+                        Text(
+                            text = "ReelEd is successfully configured to turn scrolling into engaging learning quizzes for your child.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    SuccessStep.PROTECTION_ACTIVE -> {
+                        Box(contentAlignment = Alignment.Center) {
+                            Box(
+                                modifier = Modifier
+                                    .size(120.dp)
+                                    .background(Primary.copy(alpha = 0.12f), CircleShape)
+                            )
+                            Icon(
+                                imageVector = Icons.Outlined.CheckCircle,
+                                contentDescription = null,
+                                tint = Primary,
+                                modifier = Modifier.size(72.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(28.dp))
+
+                        Text(
+                            text = "Learning Protection Active",
+                            style = MaterialTheme.typography.headlineLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 28.sp
+                            ),
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        Text(
+                            text = "Quiz overlays are ready to appear over video apps.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
         }
     }
 }
 
+@Preview(showBackground = true, showSystemUi = true)
 @Composable
-fun AppStatusCard(name: String, color: Color, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, Primary.copy(alpha = 0.1f)),
-        shadowElevation = 2.dp
-    ) {
-        Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .background(color, RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(name.take(1), color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Column {
-                    Text(name, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.status_active), fontSize = 10.sp, color = Primary, fontWeight = FontWeight.Medium)
-                }
-                Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = Primary, modifier = Modifier.size(16.dp))
-            }
-        }
+fun OnboardingSuccessScreenPreview() {
+    ReelEdTheme {
+        OnboardingSuccessScreen(
+            onEnterChildMode = {},
+            onGoToDashboard = {}
+        )
     }
 }

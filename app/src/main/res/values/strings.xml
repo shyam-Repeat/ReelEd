@@ -28,7 +28,7 @@
     <string name="consent_display_name_label">Display Name / Nickname</string>
     <string name="consent_display_name_placeholder">Enter a name (e.g., Parent)</string>
     <string name="consent_checkbox_text">I am the parent/guardian and I consent to the privacy policy.</string>
-    <string name="consent_security_note">Your data is encrypted and stored securely using industry-best practices.</string>
+    <string name="consent_security_note">Your data is encrypted and stored Locallyz using industry-best practices.</string>
     <string name="common_next">Next</string>
     <string name="pin_setup_title">Security Setup</string>
     <string name="pin_setup_step_label">Step 3 of 8</string>

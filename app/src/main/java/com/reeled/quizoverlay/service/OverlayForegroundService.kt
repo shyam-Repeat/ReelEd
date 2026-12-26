@@ -123,12 +123,11 @@ class OverlayForegroundService : Service() {
 
         foregroundAppDetector = ForegroundAppDetector(this)
         mediaSessionAppDetector = MediaSessionAppDetector(this)
-        val videoPlaybackDetector = VideoPlaybackDetector(this, foregroundAppDetector, mediaSessionAppDetector)
+        val videoPlaybackDetector = VideoPlaybackDetector(this, foregroundAppDetector)
         triggerEngine = TriggerEngine(
             repository,
             triggerPrefs,
             foregroundAppDetector,
-            mediaSessionAppDetector,
             videoPlaybackDetector
         )
 

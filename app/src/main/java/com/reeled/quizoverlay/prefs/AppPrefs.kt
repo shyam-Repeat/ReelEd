@@ -53,7 +53,7 @@ class AppPrefs(private val context: Context) {
     }
 
     val appDetectionMode: Flow<AppDetectionMode> = context.appDataStore.data.map {
-        AppDetectionMode.fromStorageValue(it[APP_DETECTION_MODE])
+        AppDetectionMode.USAGE_STATS
     }
     suspend fun setAppDetectionMode(mode: AppDetectionMode) {
         context.appDataStore.edit { it[APP_DETECTION_MODE] = mode.storageValue }

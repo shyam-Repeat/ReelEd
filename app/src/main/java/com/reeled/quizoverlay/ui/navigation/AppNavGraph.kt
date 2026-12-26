@@ -22,14 +22,11 @@ import com.reeled.quizoverlay.ui.dashboard.ParentDashboardScreen
 import com.reeled.quizoverlay.ui.devmode.DevModeScreen
 import com.reeled.quizoverlay.ui.devmode.DevModeViewModel
 import com.reeled.quizoverlay.ui.onboarding.AppSelectionScreen
-import com.reeled.quizoverlay.ui.onboarding.BatteryOptScreen
 import com.reeled.quizoverlay.ui.onboarding.ConsentScreen
 import com.reeled.quizoverlay.ui.onboarding.LoadingScreen
 import com.reeled.quizoverlay.ui.onboarding.OnboardingSuccessScreen
 import com.reeled.quizoverlay.ui.onboarding.OnboardingViewModel
-import com.reeled.quizoverlay.ui.onboarding.PermissionNotifScreen
-import com.reeled.quizoverlay.ui.onboarding.PermissionOverlayScreen
-import com.reeled.quizoverlay.ui.onboarding.PermissionUsageScreen
+import com.reeled.quizoverlay.ui.onboarding.PermissionsHubScreen
 import com.reeled.quizoverlay.ui.onboarding.PinSetupScreen
 import com.reeled.quizoverlay.ui.onboarding.WelcomeScreen
 import com.reeled.quizoverlay.util.PermissionChecker
@@ -41,6 +38,7 @@ sealed class Screen(val route: String) {
     object Welcome : Screen("welcome")
     object Consent : Screen("consent")
     object PinSetup : Screen("pin_setup")
+    object PermissionsHub : Screen("permissions_hub")
     object PermissionOverlay : Screen("permission_overlay")
     object PermissionUsage : Screen("permission_usage")
     object AppSelection : Screen("app_selection")
@@ -79,21 +77,10 @@ fun AppNavGraph(
     }
 
     suspend fun nextOnboardingRoute(): String {
-        if (!PermissionChecker.hasOverlayPermission(context)) return Screen.PermissionOverlay.route
-        if (!PermissionChecker.hasUsageStatsPermission(context)) return Screen.PermissionUsage.route
+        if (!PermissionChecker.hasOverlayPermission(context) || !PermissionChecker.hasUsageStatsPermission(context)) {
+            return Screen.PermissionsHub.route
+        }
         if (monitoredApps.isEmpty()) return Screen.AppSelection.route
-        val notificationsEnabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            PermissionChecker.hasNotificationPermission(context)
-        } else {
-            true
-        }
-        if (!notificationsEnabled) return Screen.PermissionNotif.route
-        val batteryOk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            PermissionChecker.isIgnoringBatteryOptimizations(context)
-        } else {
-            true
-        }
-        if (!batteryOk) return Screen.BatteryOpt.route
         return Screen.Success.route
     }
 
@@ -114,7 +101,22 @@ fun AppNavGraph(
         composable(Screen.Loading.route) {
             LoadingScreen(onLoadingComplete = {
                 scope.launch {
-                    val destination = if (onboardingComplete) Screen.ParentDashboard.route else Screen.Welcome.route
+                    val destination = if (onboardingComplete) {
+                        Screen.ParentDashboard.route
+                    } else {
+                        val savedNickname = onboardingViewModel.nickname.first()
+                        val savedPinHash = onboardingViewModel.pinHash.first()
+                        val savedApps = onboardingViewModel.monitoredApps.first()
+                        when {
+                            savedNickname.isNullOrBlank() -> Screen.Welcome.route
+                            savedPinHash.isNullOrBlank() -> Screen.PinSetup.route
+                            !PermissionChecker.hasOverlayPermission(context) ||
+                                !PermissionChecker.hasUsageStatsPermission(context) ||
+                                !PermissionChecker.isIgnoringBatteryOptimizations(context) -> Screen.PermissionsHub.route
+                            savedApps.isEmpty() -> Screen.AppSelection.route
+                            else -> Screen.Success.route
+                        }
+                    }
                     navController.navigate(destination) {
                         popUpTo(Screen.Loading.route) { inclusive = true }
                     }
@@ -148,49 +150,14 @@ fun AppNavGraph(
             )
         }
 
-        composable(Screen.PermissionOverlay.route) {
-            PermissionOverlayScreen(
-                onNext = {
+        composable(Screen.PermissionsHub.route) {
+            PermissionsHubScreen(
+                onAllGranted = {
                     scope.launch {
-                        if (PermissionChecker.hasOverlayPermission(context)) {
-                            navigateToNextOnboardingStep()
-                        }
+                        navigateToNextOnboardingStep()
                     }
                 },
-                onBack = { navController.popBackStack() },
-                onOpenSettings = {
-                    launchIntent(
-                        Intent(
-                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            Uri.parse("package:${context.packageName}")
-                        ).apply {
-                            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                            putExtra("package", context.packageName)
-                        }
-                    )
-                }
-            )
-        }
-
-        composable(Screen.PermissionUsage.route) {
-            PermissionUsageScreen(
-                onNext = {
-                    scope.launch {
-                        if (PermissionChecker.hasUsageStatsPermission(context)) {
-                            navigateToNextOnboardingStep()
-                        }
-                    }
-                },
-                onBack = { navController.popBackStack() },
-                onGrantAccess = {
-                    launchIntent(
-                        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
-                            data = Uri.parse("package:${context.packageName}")
-                            putExtra(Intent.EXTRA_PACKAGE_NAME, context.packageName)
-                            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                        }
-                    )
-                }
+                onBack = { navController.popBackStack() }
             )
         }
 
@@ -204,53 +171,6 @@ fun AppNavGraph(
                 onBack = { navController.popBackStack() },
                 initialMonitoredApps = monitoredApps,
                 onSaveSelection = onboardingViewModel::saveMonitoredApps
-            )
-        }
-
-        composable(Screen.PermissionNotif.route) {
-            PermissionNotifScreen(
-                onNext = {
-                    scope.launch {
-                        navigateToNextOnboardingStep()
-                    }
-                },
-                onBack = { navController.popBackStack() },
-                onAllowNotifications = {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        launchIntent(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                            data = Uri.parse("package:${context.packageName}")
-                            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                            putExtra("android.provider.extra.APP_PACKAGE", context.packageName)
-                            putExtra("permission", Manifest.permission.POST_NOTIFICATIONS)
-                        })
-                    }
-                }
-            )
-        }
-
-        composable(Screen.BatteryOpt.route) {
-            BatteryOptScreen(
-                onNext = {
-                    scope.launch {
-                        if (PermissionChecker.isIgnoringBatteryOptimizations(context)) {
-                            navigateToNextOnboardingStep()
-                        }
-                    }
-                },
-                onBack = { navController.popBackStack() },
-                onDisableOptimization = {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                        val pm = context.getSystemService(PowerManager::class.java)
-                        if (!pm.isIgnoringBatteryOptimizations(context.packageName)) {
-                            launchIntent(
-                                Intent(
-                                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                                    Uri.parse("package:${context.packageName}")
-                                )
-                            )
-                        }
-                    }
-                }
             )
         }
 

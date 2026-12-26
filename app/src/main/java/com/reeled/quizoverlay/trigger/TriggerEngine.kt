@@ -11,7 +11,6 @@ class TriggerEngine(
     private val repository: QuizRepository,
     private val prefs: TriggerPrefs,
     private val foregroundAppDetector: ForegroundAppDetector,
-    private val mediaSessionAppDetector: MediaSessionAppDetector,
     private val videoPlaybackDetector: VideoPlaybackDetector
 ) {
 
@@ -37,10 +36,7 @@ class TriggerEngine(
             return skip("overlay_active")
         }
 
-        val foregroundPackage = when (detectionMode) {
-            AppDetectionMode.USAGE_STATS -> foregroundAppDetector.getCurrentForegroundPackage()
-            AppDetectionMode.MEDIA_SESSION -> mediaSessionAppDetector.getCurrentPlayingPackage(monitoredApps)
-        }
+        val foregroundPackage = foregroundAppDetector.getCurrentForegroundPackage()
         val allTargets = if (monitoredApps.isNotEmpty()) monitoredApps else ForegroundAppDetector.TARGET_PACKAGES
         
         if (foregroundPackage == null || !allTargets.contains(foregroundPackage)) {
@@ -122,15 +118,15 @@ class TriggerEngine(
         value.replace("\\", "\\\\").replace("\"", "\\\"")
 
     private fun computeEffectiveCooldown(state: TriggerState): Long {
-        var cooldown = TriggerConfig.COOLDOWN_MS
+        var cooldown = TriggerConfig.COOLDOWN_MS +
+            (state.quizzesShownToday * TriggerConfig.SESSION_BACKOFF_PER_QUIZ_MS)
         if (state.lastWasDismissed) {
-            // 1m 30s base + 3m penalty = 4m 30s total wait
+            // Base + 90s penalty
             cooldown += TriggerConfig.DISMISS_PENALTY_MS
         } else if (state.lastWasCorrect) {
-            // 1m 30s base + 30s extra = 2m total wait
+            // Base + 15s extra
             cooldown += TriggerConfig.CORRECT_ADDITIONAL_MS
         }
-        // Base Wrong answer (neither dismissed nor correct) = 1m 30s
         return cooldown.coerceAtLeast(TriggerConfig.MIN_COOLDOWN_MS)
     }
 
